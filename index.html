@@ -9,11 +9,11 @@
 </head>
 <body>
 
-    <audio id="bgmAudio" loop playsinline crossOrigin="anonymous"></audio>
+    <audio id="bgmAudio" loop playsinline crossorigin="anonymous"></audio>
 
     <div id="cameraRecorderContainer">
         <div id="cameraContainerWrapper">
-            <video id="cameraPreview" autoplay playsinline muted></video>
+            <video id="cameraPreview" autoplay playsinline muted webkit-playsinline></video>
             <canvas id="cameraCanvas"></canvas>
         </div>
         <div class="cam-controls">
@@ -47,8 +47,8 @@
         <div id="reelsContainer">
             <div class="reel">
                 <div class="video-wrapper" id="videoWrapperMain">
+                    
                     <div id="frameMasterOverlay"></div>
-
                     <div class="vignette-overlay" id="vignette"></div>
                     <div class="grain-overlay" id="grain"></div>
                     <div class="letterbox-overlay" id="letterbox"></div>
@@ -66,13 +66,24 @@
                     </div>
 
                     <div class="social-engagement">
-                        <div class="engage-item" onclick="triggerLocalGallerySave()"><div class="engage-icon" style="color:#00fff2;">💾</div><span>Save</span></div>
-                        <div class="engage-item" onclick="triggerSocialAction('like')"><div class="engage-icon">❤️</div><span id="count-like">0</span></div>
-                        <div class="engage-item" onclick="triggerSocialAction('comment')"><div class="engage-icon">💬</div><span id="count-comment">0</span></div>
-                        <div class="engage-item" onclick="triggerDirectFileShare()"><div class="engage-icon" style="color:#ffaa00;">✈️</div><span>Share</span></div>
-                        <div class="engage-item" style="margin-top: 5px;" onclick="logoutApp()"><div class="engage-icon" style="color:#ff0055;">✕</div><span>Logout</span></div>
+                        <div class="engage-item" onclick="triggerLocalGallerySave()">
+                            <div class="engage-icon" style="color:#00fff2;">💾</div><span>Save</span>
+                        </div>
+                        <div class="engage-item" onclick="triggerSocialAction('like')">
+                            <div class="engage-icon">❤️</div><span id="count-like">0</span>
+                        </div>
+                        <div class="engage-item" onclick="triggerSocialAction('comment')">
+                            <div class="engage-icon">💬</div><span id="count-comment">0</span>
+                        </div>
+                        <div class="engage-item" onclick="triggerDirectFileShare()">
+                            <div class="engage-icon" style="color:#ffaa00;">✈️</div><span>Share</span>
+                        </div>
+                        <div class="engage-item" style="margin-top: 5px;" onclick="logoutApp()">
+                            <div class="engage-icon" style="color:#ff0055;">✕</div><span>Logout</span>
+                        </div>
                     </div>
-                    <video id="v" loop muted autoplay playsinline crossOrigin="anonymous" src="https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-sign-41846-large.mp4"></video>
+
+                    <video id="v" loop muted autoplay playsinline webkit-playsinline crossorigin="anonymous" src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"></video>
                 </div>
                 <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
             </div>
