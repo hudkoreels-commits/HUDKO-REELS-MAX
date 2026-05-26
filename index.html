@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎬 HUDKO REELS STUDIO v1200 - THE ULTIMATE MONSTER + CAMERA</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <audio id="bgmAudio" loop playsinline crossOrigin="anonymous"></audio>
+
+    <div id="cameraRecorderContainer">
+        <div id="cameraContainerWrapper">
+            <video id="cameraPreview" autoplay playsinline muted></video>
+            <canvas id="cameraCanvas"></canvas>
+        </div>
+        <div class="cam-controls">
+            <button class="cam-btn" onclick="closeLiveCamera()">✕</button>
+            <button class="record-trigger-btn" id="recBtn" onclick="toggleLiveRecording()"></button>
+            <button class="cam-btn" onclick="flipLiveCamera()">🔄</button>
+        </div>
+    </div>
+
+    <div id="authScreen">
+        <div class="auth-box">
+            <div class="auth-logo">HUDKO REELS MAX</div>
+            <input type="email" id="emailInput" class="auth-input" placeholder="ಇಮೇಲ್" value="">
+            <input type="password" id="passInput" class="auth-input" placeholder="ಪಾಸ್‌ವರ್ಡ್‌" value="">
+            <button class="action-btn login-btn" onclick="loginWithEmail()">LOG IN</button>
+            <button class="action-btn signup-btn" onclick="signUpWithEmail()">SIGN UP</button>
+        </div>
+    </div>
+
+    <div id="appContent">
+        <div id="top">
+            <h2 class="brand">🎬 HUDKO REELS</h2>
+            <div class="btn-group">
+                <button class="upload-btn" onclick="openLiveCamera()">📸 Live Cam</button>
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">+ Gallery</button>
+                <button class="upload-btn export-btn" onclick="exportCinematicVideo()">⚡ Export</button>
+            </div>
+        </div>
+        <input type="file" id="fileInput" accept="video/*" hidden>
+
+        <div id="reelsContainer">
+            <div class="reel">
+                <div class="video-wrapper" id="videoWrapperMain">
+                    <div id="frameMasterOverlay"></div>
+
+                    <div class="vignette-overlay" id="vignette"></div>
+                    <div class="grain-overlay" id="grain"></div>
+                    <div class="letterbox-overlay" id="letterbox"></div>
+                    <div id="neonOverlay"></div>
+                    <div id="leakOverlay"></div>
+                    <div id="gridOverlay"></div>
+                    <div id="cyberOverlay"></div>
+                    
+                    <div class="play-indicator" id="playIndicator">⏸️</div>
+                    
+                    <div class="info-overlay-layer">
+                        <span class="uploader-profile-name" id="uploader-tag">@user</span>
+                        <span class="subtitle-text" id="caption-box">ಮಾಸ್ಟರ್ ಎಡಿಟ್ ಶುರುಮಾಡಿ... 🎶</span>
+                        <span class="audio-name-tag" id="audio-tag"><i class="material-icons" style="font-size:14px">music_note</i> Original Sound</span>
+                    </div>
+
+                    <div class="social-engagement">
+                        <div class="engage-item" onclick="triggerLocalGallerySave()"><div class="engage-icon" style="color:#00fff2;">💾</div><span>Save</span></div>
+                        <div class="engage-item" onclick="triggerSocialAction('like')"><div class="engage-icon">❤️</div><span id="count-like">0</span></div>
+                        <div class="engage-item" onclick="triggerSocialAction('comment')"><div class="engage-icon">💬</div><span id="count-comment">0</span></div>
+                        <div class="engage-item" onclick="triggerDirectFileShare()"><div class="engage-icon" style="color:#ffaa00;">✈️</div><span>Share</span></div>
+                        <div class="engage-item" style="margin-top: 5px;" onclick="logoutApp()"><div class="engage-icon" style="color:#ff0055;">✕</div><span>Logout</span></div>
+                    </div>
+                    <video id="v" loop muted autoplay playsinline crossOrigin="anonymous" src="https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-sign-41846-large.mp4"></video>
+                </div>
+                <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+            </div>
+        </div>
+
+        <div id="panel">
+            <div class="panel-header-title">
+                <span id="panelTitleDisplay">Filters Panel</span>
+                <i class="material-icons close-panel-cross" onclick="closeStudioPanel()">close</i>
+            </div>
+            <div id="content"></div>
+        </div>
+
+        <div id="bottomStudioNav">
+            <div class="footer-nav-item" id="btn-nav-lut" onclick="triggerPanelOpen('lut', '📽️ Filters Presets')">
+                <i class="material-icons">movie_filter</i><span>Filters</span>
+            </div>
+            <div class="footer-nav-item" id="btn-nav-motion" onclick="triggerPanelOpen('motion', '🌀 FX Magic Engine')">
+                <i class="material-icons">auto_awesome</i><span>FX Magic</span>
+            </div>
+            <div class="footer-nav-item" id="btn-nav-audio" onclick="triggerPanelOpen('audio', '🎵 Music Selection')">
+                <i class="material-icons">library_music</i><span>Music</span>
+            </div>
+            <div class="footer-nav-item" id="btn-nav-color" onclick="triggerPanelOpen('color', '🎨 Color Correction')">
+                <i class="material-icons">tune</i><span>Grading</span>
+            </div>
+            <div class="footer-nav-item" id="btn-nav-more" onclick="triggerPanelOpen('overlay', '🎭 Overlays & Subtitles')">
+                <i class="material-icons">more_horiz</i><span>More</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
