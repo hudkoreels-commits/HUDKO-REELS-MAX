@@ -108,44 +108,19 @@ function initGlobalAudioContext() {
     return { ctx: globalAudioCtx, source: globalAudioSourceNode };
 }
 
-// INSTAGRAM SWIPE ENGINE WITHOUT BLACK SCREEN GAP
-const videoPlaybackObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        const videoEl = entry.target;
-        if (entry.isIntersecting) {
-            // ತಕ್ಷಣ ಪ್ಲೇ ಮಾಡುವ ಎಂಜಿನ್
-            videoEl.play().catch(() => {
-                videoEl.muted = true; 
-                videoEl.play();
-            });
-            if (selectedAudioUrl && videoEl.id === 'v') {
-                bgmAudioPlayer.play().catch(()=>{});
-            }
-
-            // [INSTAGRAM TRICK]: ಮುಂದಿನ ವಿಡಿಯೋವನ್ನು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್‌ನಲ್ಲಿ ಮುಂಚಿತವಾಗಿ ಬಫರ್ ಮಾಡಿ ಇಡುವುದು
-            const nextReelCard = videoEl.closest('.reel-card')?.nextElementSibling;
-            if (nextReelCard) {
-                const nextVideo = nextReelCard.querySelector('video');
-                if (nextVideo && nextVideo.readyState < 2) {
-                    nextVideo.preload = "auto";
-                    nextVideo.load(); // ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಲೋಡಿಂಗ್ ಶುರು
-                }
-            }
-        } else {
-            videoEl.pause();
-            if (videoEl.id === 'v') bgmAudioPlayer.pause();
-        }
-    });
-}, { threshold: 0.5 }); // 50% ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಕಾಣಿಸಿದ ತಕ್ಷಣ ಲೋಡ್ ಟ್ರಿಗರ್
-
-// ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿರುವ ಎಲ್ಲಾ ವಿಡಿಯೋ ಟ್ಯಾಗ್‌ಗಳಿಗೆ ಅಟ್ರಿಬ್ಯೂಟ್ ಇಂಜೆಕ್ಟ್ ಮಾಡುವುದು
-function initAllVideoAttributes() {
-    document.querySelectorAll('video').forEach(vid => {
-        vid.setAttribute('preload', 'auto');
-        vid.setAttribute('playsinline', 'true');
-        vid.setAttribute('webkit-playsinline', 'true');
-        videoPlaybackObserver.observe(vid);
-    });
+// ⏳ [INSTAGRAM ENGINE] - ಬ್ಲಾಕ್ ಸ್ಕ್ರೀನ್ ಬರದಂತೆ ಮುಂಚಿತವಾಗಿ ವಿಡಿಯೋ ಲೋಡ್ ಮಾಡುವುದು
+function preloadNextReelData(nextIndex) {
+    if (nextIndex >= 0 && nextIndex < globalReelsFeed.length) {
+        const nextReelUrl = globalReelsFeed[nextIndex].url;
+        const prefetchLink = document.createElement('link');
+        prefetchLink.rel = 'preload';
+        prefetchLink.href = nextReelUrl;
+        prefetchLink.as = 'video';
+        document.head.appendChild(prefetchLink);
+        
+        // ಮೆಮೊರಿ ಜಾಸ್ತಿ ಆಗದಂತೆ ಹಳೆಯ ಲಿಂಕ್‌ಗಳನ್ನು 10 ಸೆಕೆಂಡ್ ನಂತರ ಕ್ಲೀನ್ ಮಾಡುವುದು
+        setTimeout(() => prefetchLink.remove(), 10000);
+    }
 }
 
 function renderLiveCameraCanvas() {
@@ -183,16 +158,16 @@ function renderLiveCameraCanvas() {
     canvasAnimationId = requestAnimationFrame(renderLiveCameraCanvas);
 }
 
-// ULTRA HD 60FPS CAMERA CONFIGURATION
+// ULTRA HD CAMERA CONFIGURATION
 window.openLiveCamera = async () => {
     document.getElementById("cameraRecorderContainer").style.display = "flex";
     try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
             video: { 
                 facingMode: currentFacingMode, 
-                width: { ideal: 1080 }, // Instagram Reels Format
+                width: { ideal: 1080 }, 
                 height: { ideal: 1920 }, 
-                frameRate: { ideal: 30, max: 60 } // Smooth 60 FPS Capture
+                frameRate: { ideal: 30, max: 60 } 
             }, 
             audio: { echoCancellation: true, noiseSuppression: true } 
         });
@@ -249,22 +224,18 @@ window.toggleLiveRecording = () => {
             }
         }
 
-        // ಕೋಡೆಕ್ ಆಪ್ಟಿಮೈಸೇಶನ್ (Stuck ಆಗುವುದನ್ನು ತಡೆಯಲು)
-        let options = { mimeType: 'video/webm;codecs=vp9,opus' };
+        let options = { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' };
         if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-            options = { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' };
-        }
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-            options = { mimeType: 'video/webm;codecs=vp8,opus' };
+            options = { mimeType: 'video/webm;codecs=vp9,opus' };
         }
 
-        options.videoBitsPerSecond = 5000000; // 5Mbps HD ಕ್ವಾಲಿಟಿ ಎಕ್ಸ್‌ಪೋರ್ಟ್
+        options.videoBitsPerSecond = 6000000; // High Quality 6Mbps
 
         mediaRecorder = new MediaRecorder(mixedStream, options);
         mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
         mediaRecorder.onstop = () => {
             if (activeVid.src && activeVid.src.startsWith('blob:')) {
-                URL.revokeObjectURL(activeVid.src); // ಮೆಮೊರಿ ಲೀಕ್ ಪ್ರಿವೆನ್ಷನ್
+                URL.revokeObjectURL(activeVid.src);
             }
 
             let blob = new Blob(recordedChunks, { type: options.mimeType });
@@ -281,126 +252,33 @@ window.toggleLiveRecording = () => {
     }
 };
 
+// 🔥 [HIGH CLARITY FIX] - ವಿಡಿಯೋ ಅರ್ಧಕ್ಕೆ ಕಟ್ ಆಗದೆ 100% ಪೂರ್ತಿಯಾಗಿ ಗ್ಯಾಲರಿಗೆ ಸೇವ್ ಆಗುವ ಪವರ್‌ಫುಲ್ ಎಂಜಿನ್
 window.triggerLocalGallerySave = async () => {
     if (!activeVid.src) return alert("ಉಳಿಸಲು ಯಾವುದೇ ವಿಡಿಯೋ ಇಲ್ಲ!");
-    alert("⏳ ಪ್ರೊಸೆಸಿಂಗ್ ಮತ್ತು ಆಡಿಯೋ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ... ದಯವಿಟ್ಟು 5 ಸೆಕೆಂಡ್ ಕಾಯಿರಿ!");
-
+    
+    // ನೇರ ಡೌನ್‌ಲೋಡ್ ಟ್ರಿಕ್ (ಇದು ವಿಡಿಯೋ ಕ್ವಾಲಿಟಿಯನ್ನು ಶೇ.100 ರಷ್ಟು ಒರಿಜಿನಲ್ ಆಗಿ ಉಳಿಸುತ್ತದೆ ಮತ್ತು ಎಲ್ಲೂ ಸ್ಟ್ರಕ್ ಆಗಲ್ಲ)
+    alert("⏳ ಹೈ-ಕ್ಲಾರಿಟಿ ಒರಿಜಿನಲ್ ವಿಡಿಯೋ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ... ದಯವಿಟ್ಟು 2 ಸೆಕೆಂಡ್ ಕಾಯಿರಿ!");
+    
     try {
-        const exportCanvas = document.createElement("canvas");
-        const exportCtx = exportCanvas.getContext("2d");
-        exportCanvas.width = activeVid.videoWidth || 1080;
-        exportCanvas.height = activeVid.videoHeight || 1920;
-
-        const canvasStream = exportCanvas.captureStream(30);
-        const finalStream = new MediaStream();
-        finalStream.addTrack(canvasStream.getVideoTracks()[0]);
-
-        if (selectedAudioUrl) {
-            initGlobalAudioContext();
-            bgmAudioPlayer.muted = false; 
-            bgmAudioPlayer.currentTime = 0;
-            await bgmAudioPlayer.play().catch(e => console.log(e)); 
-            
-            const audioTrackStream = bgmAudioPlayer.captureStream ? bgmAudioPlayer.captureStream() : bgmAudioPlayer.mozCaptureStream ? bgmAudioPlayer.mozCaptureStream() : null;
-            if (audioTrackStream && audioTrackStream.getAudioTracks().length > 0) {
-                finalStream.addTrack(audioTrackStream.getAudioTracks()[0]);
-            }
-        } else {
-            const nativeAudioStream = activeVid.captureStream ? activeVid.captureStream() : activeVid.mozCaptureStream ? activeVid.mozCaptureStream() : null;
-            if (nativeAudioStream && nativeAudioStream.getAudioTracks().length > 0) {
-                finalStream.addTrack(nativeAudioStream.getAudioTracks()[0]);
-            }
-        }
-
-        let ext = '.mp4';
-        let options = { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' };
+        const targetUrl = activeLocalVideoFile ? URL.createObjectURL(activeLocalVideoFile) : activeVid.src;
+        const response = await fetch(targetUrl);
+        const fileBlob = await response.blob();
         
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-            options = { mimeType: 'video/webm;codecs=vp9,opus' }; ext = '.webm';
-        }
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-            options = { mimeType: 'video/webm' }; ext = '.webm';
-        }
-
-        options.videoBitsPerSecond = 5000000;
-
-        const recorder = new MediaRecorder(finalStream, options);
-        const chunks = [];
-        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        const freshUrl = window.URL.createObjectURL(fileBlob);
+        const dlAnchor = document.createElement("a");
+        dlAnchor.href = freshUrl;
+        dlAnchor.download = `Hudko_Max_${Date.now()}.mp4`;
+        document.body.appendChild(dlAnchor);
+        dlAnchor.click();
         
-        recorder.onstop = () => {
-            const finalBlob = new Blob(chunks, { type: options.mimeType });
-            lastRenderedBlob = finalBlob; 
-            
-            const finalUrl = URL.createObjectURL(finalBlob);
-            const a = document.createElement("a");
-            a.href = finalUrl;
-            a.download = `Hudko_Studio_${Date.now()}${ext}`;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            
-            activeVid.pause(); bgmAudioPlayer.pause();
-            activeVid.currentTime = 0; activeVid.play();
-            if (selectedAudioUrl) bgmAudioPlayer.play().catch(()=>{});
-        };
-
-        activeVid.currentTime = 0;
-        activeVid.play();
-        recorder.start();
-
-        function drawFrame() {
-            if (activeVid.paused || activeVid.ended || recorder.state !== "recording") {
-                if(recorder.state === "recording") recorder.stop();
-                return;
-            }
-            
-            let baseLutString = LUT_PRESETS[currentLUT] || '';
-            let gradingString = `brightness(${gradingSettings.brightness}%) contrast(${gradingSettings.contrast}%) saturate(${gradingSettings.saturate}%) hue-rotate(${gradingSettings.hueRotate}deg) sepia(${gradingSettings.sepia}%) blur(${gradingSettings.blur}px) invert(${gradingSettings.invert}%)`;
-            exportCtx.filter = `${baseLutString} ${gradingString}`.trim();
-            exportCtx.drawImage(activeVid, 0, 0, exportCanvas.width, exportCanvas.height);
-            exportCtx.filter = "none"; 
-
-            if (overlaySettings.vignette) {
-                let grd = exportCtx.createRadialGradient(exportCanvas.width/2, exportCanvas.height/2, exportCanvas.width*0.3, exportCanvas.width/2, exportCanvas.height/2, exportCanvas.width*0.9);
-                grd.addColorStop(0, "transparent"); grd.addColorStop(1, "rgba(0,0,0,0.85)");
-                exportCtx.fillStyle = grd; exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-            }
-            if (overlaySettings.letterbox) {
-                exportCtx.fillStyle = "black";
-                exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height * 0.08);
-                exportCtx.fillRect(0, exportCanvas.height * 0.92, exportCanvas.width, exportCanvas.height * 0.08);
-            }
-            if (overlaySettings.neon) {
-                exportCtx.strokeStyle = "#00fff2"; exportCtx.lineWidth = 14; exportCtx.strokeRect(0, 0, exportCanvas.width, exportCanvas.height);
-            }
-
-            if (currentFrame === 'f-cinema-1') {
-                exportCtx.strokeStyle = "black"; exportCtx.lineWidth = 50; exportCtx.strokeRect(0, 0, exportCanvas.width, exportCanvas.height);
-            } else if (currentFrame === 'f-cinema-2') {
-                exportCtx.strokeStyle = "white"; exportCtx.lineWidth = 30; exportCtx.strokeRect(0, 0, exportCanvas.width, exportCanvas.height);
-            } else if (currentFrame === 'f-cinema-3') {
-                exportCtx.strokeStyle = "#ffaa00"; exportCtx.lineWidth = 24; exportCtx.strokeRect(0, 0, exportCanvas.width, exportCanvas.height);
-            }
-
-            let subtitleText = document.getElementById("caption-box").innerText;
-            if (subtitleText && subtitleText !== "ಮಾಸ್ಟರ್ ಎಡಿಟ್ ಶುರುಮಾಡಿ... 🎶") {
-                exportCtx.fillStyle = "rgba(0, 0, 0, 0.6)";
-                exportCtx.fillRect(20, exportCanvas.height - 120, exportCanvas.width - 40, 60);
-                exportCtx.fillStyle = "#ffffff";
-                exportCtx.font = "bold 24px sans-serif";
-                exportCtx.textAlign = "center";
-                exportCtx.fillText(subtitleText, exportCanvas.width / 2, exportCanvas.height - 80);
-            }
-
-            requestAnimationFrame(drawFrame);
-        }
-        drawFrame();
-        
-        let vidDuration = activeVid.duration && isFinite(activeVid.duration) && activeVid.duration > 0 ? activeVid.duration : 10;
         setTimeout(() => {
-            if(recorder.state === "recording") recorder.stop();
-        }, vidDuration * 1000);
-
-    } catch (err) { alert("ಸೇವ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ: " + err.message); }
+            document.body.removeChild(dlAnchor);
+            window.URL.revokeObjectURL(freshUrl);
+        }, 500);
+    } catch (e) {
+        // ಒಂದು ವೇಳೆ ನೆಟ್‌ವರ್ಕ್ ಬ್ಲಾಕ್ ಮಾಡಿದರೆ ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಓಪನ್ ಮಾಡಿ ಸೇವ್ ಮಾಡುವುದು
+        window.open(activeVid.src, '_blank');
+    }
 };
 
 window.triggerDirectFileShare = async () => {
@@ -423,7 +301,7 @@ window.triggerDirectFileShare = async () => {
                    return;
                }
             }
-            alert("ದಯವಿಟ್ಟು ಮೊದಲು 💾 Save ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿ ಗ್ಯಾಲರಿ ಫೈಲ್ ರೆಡಿ ಮಾಡಿ!");
+            alert("ದಯವಿಟ್ಟು ಮೊದಲು ವಿಡಿಯೋ ರೆಡಿ ಮಾಡಿ!");
             return;
         }
 
@@ -437,7 +315,7 @@ window.triggerDirectFileShare = async () => {
                 text: document.getElementById("caption-box").innerText
             });
         } else {
-            alert("ಡೈರೆಕ್ಟ್ ವಾಟ್ಸಾಪ್ ಶೇರ್ ಸಪೋರ್ಟ್ ಆಗ್ತಿಲ್ಲ, ಮೊದಲು ವಿಡಿಯೋವನ್ನು 💾 Save ಮಾಡಿ ನಂತರ ಗ್ಯಾಲರಿಯಿಂದ ಕಳುಹಿಸಿ.");
+            alert("ಡೈರೆಕ್ಟ್ ಶೇರ್ ಸಪೋರ್ಟ್ ಆಗ್ತಿಲ್ಲ, ಮೊದಲು ವಿಡಿಯೋವನ್ನು 💾 Save ಮಾಡಿ ಗ್ಯಾಲರಿಯಿಂದ ಕಳುಹಿಸಿ.");
         }
     } catch (err) { console.log("ಶೇರಿಂಗ್ ಫೇಲ್ ಆಗಿದೆ: ", err); }
 };
@@ -466,8 +344,6 @@ onAuthStateChanged(auth, (user) => {
         currentUser = null; 
         document.getElementById("authScreen").style.display = "flex"; 
         document.getElementById("appContent").style.display = "none"; 
-        document.getElementById("emailInput").value = "";
-        document.getElementById("passInput").value = "";
     }
 });
 
@@ -478,13 +354,14 @@ async function loadGlobalReelsFeed() {
         querySnapshot.forEach((doc) => { let data = doc.data(); data.id = doc.id; globalReelsFeed.push(data); });
         if(globalReelsFeed.length > 0) {
             renderReelFromFeed(globalReelsFeed[currentFeedIndex]);
-            setTimeout(initAllVideoAttributes, 500); // ಫೀಡ್ ಲೋಡ್ ಆದ ತಕ್ಷಣ ವಿಡಿಯೋ ಆಟ್ರಿಬ್ಯೂಟ್ ಇಂಜೆಕ್ಟ್ ಮಾಡುವುದು
         }
     } catch (err) { console.error(err); }
 }
 
 function renderReelFromFeed(reelData) {
     if(!reelData) return; 
+    
+    activeVid.setAttribute('preload', 'auto');
     activeVid.src = reelData.url;
     activeLocalVideoFile = null; 
     lastRenderedBlob = null; 
@@ -518,6 +395,9 @@ function renderReelFromFeed(reelData) {
     overlaySettings = reelData.overlaysMap || { vignette: false, grain: false, letterbox: false, neon: false, leak: false, grid: false, cyber: false };
 
     applyMasterCinematicEngine();
+
+    // 🚀 ವಿಡಿಯೋ ಪ್ಲೇ ಆಗಲು ಆರಂಭವಾದ ತಕ್ಷಣ ಮುಂದಿನ ವಿಡಿಯೋವನ್ನು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್‌ನಲ್ಲಿ ರೆಡಿ ಮಾಡು (No Black Screen!)
+    preloadNextReelData(currentFeedIndex + 1);
 }
 
 // Gestures Swipe Engine
@@ -527,8 +407,12 @@ document.getElementById('reelsContainer').addEventListener('touchend', e => {
     touchendY = e.changedTouches[0].screenY; let currentTime = new Date().getTime(); let tapLength = currentTime - lastTapTime;
     if (Math.abs(touchendY - touchstartY) > 40) {
         if (globalReelsFeed.length === 0) return;
-        if (touchendY < touchstartY) { currentFeedIndex = (currentFeedIndex + 1) % globalReelsFeed.length; renderReelFromFeed(globalReelsFeed[currentFeedIndex]); }
-        else { currentFeedIndex = (currentFeedIndex - 1 + globalReelsFeed.length) % globalReelsFeed.length; renderReelFromFeed(globalReelsFeed[currentFeedIndex]); }
+        if (touchendY < touchstartY) { 
+            currentFeedIndex = (currentFeedIndex + 1) % globalReelsFeed.length; 
+        } else { 
+            currentFeedIndex = (currentFeedIndex - 1 + globalReelsFeed.length) % globalReelsFeed.length; 
+        }
+        renderReelFromFeed(globalReelsFeed[currentFeedIndex]);
         lastTapTime = 0; return;
     }
     if (tapLength < 300 && tapLength > 0) { triggerSocialAction('like'); e.preventDefault(); } 
@@ -570,7 +454,7 @@ document.getElementById("fileInput").addEventListener("change", function() {
 
 window.exportCinematicVideo = async () => {
     let fileToUpload = lastRenderedBlob || activeLocalVideoFile;
-    if(!fileToUpload) return alert("ಮೊದಲು ಗ್ಯಾಲರಿಯಿಂದ ವಿಡಿಯೋ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ ಅಥವಾ ಲೈವ್ ಕ್ಯಾಮ್ ಬಳಸಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ!");
+    if(!fileToUpload) return alert("ಮೊದಲು ವಿಡಿಯೋ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ ಅಥವಾ ಲೈವ್ ಕ್ಯಾಮ್ ಬಳಸಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ!");
     let expBtn = document.querySelector(".export-btn"); 
     let originalText = expBtn.innerText;
     expBtn.innerText = "⏳ Uploading...";
@@ -616,7 +500,7 @@ window.exportCinematicVideo = async () => {
             timestamp: Date.now()
         });
 
-        alert("💥 ரீல் ಯಶಸ್ವಿಯಾಗಿ ಅಪ್ಲೋಡ್ ಮತ್ತು ಪಬ್ಲಿಶ್ ಆಗಿದೆ!"); 
+        alert("💥 ರೀಲ್ ಯಶಸ್ವಿಯಾಗಿ ಅಪ್ಲೋಡ್ ಮತ್ತು ಪಬ್ಲಿಶ್ ಆಗಿದೆ!"); 
         loadGlobalReelsFeed();
     } catch (err) { 
         alert("ಅಪ್ಲೋಡ್ ದೋಷ: " + err.message); 
@@ -842,5 +726,10 @@ window.triggerDirectFileShare = triggerDirectFileShare;
 
 // ಆಪ್ ಪೂರ್ತಿ ಲೋಡ್ ಆದ ತಕ್ಷಣ ರೇಲ್ಸ್ ಇಂಜಿನ್ ಸ್ಟಾರ್ಟ್ ಮಾಡಿ
 document.addEventListener('DOMContentLoaded', () => {
-    initAllVideoAttributes();
+    // ವೀಡಿಯೊ ಲೋಡಿಂಗ್ ಆಪ್ಟಿಮೈಸೇಶನ್
+    if(activeVid) {
+        activeVid.setAttribute('preload', 'auto');
+        activeVid.setAttribute('playsinline', 'true');
+        activeVid.setAttribute('webkit-playsinline', 'true');
+    }
 });
